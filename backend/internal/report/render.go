@@ -63,9 +63,10 @@ type Meta struct {
 
 // Email is the finished message.
 type Email struct {
-	Subject string
-	HTML    string
-	Text    string
+	Subject  string
+	HTML     string
+	Text     string
+	Markdown string // for pasting into an LLM; stored, not emailed
 }
 
 type bar struct {
@@ -490,7 +491,7 @@ func Render(c *Content, s *Snapshot, m Meta) (*Email, error) {
 	if err := tmpl.Execute(&buf, v); err != nil {
 		return nil, err
 	}
-	return &Email{Subject: c.Subject, HTML: buf.String(), Text: renderText(v)}, nil
+	return &Email{Subject: c.Subject, HTML: buf.String(), Text: renderText(v), Markdown: renderMarkdown(v, s)}, nil
 }
 
 func renderText(v view) string {

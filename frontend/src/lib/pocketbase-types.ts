@@ -130,6 +130,8 @@ export type PublicReportsRecord<Tview = unknown> = {
 	slug: string
 	subject: string
 	view: null | Tview
+	/** Markdown copy for pasting into an LLM; empty on reports without a view. */
+	markdown?: string
 }
 
 export type RankHistoryRecord = {
