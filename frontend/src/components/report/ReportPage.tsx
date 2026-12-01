@@ -7,6 +7,7 @@ import type {
 	ReportView,
 	Section,
 } from "#/lib/report";
+import { CopyMarkdown } from "./CopyMarkdown";
 import { KeywordCard, KeywordStrip } from "./KeywordRow";
 import { Chip, Kicker, TIERS } from "./parts";
 
@@ -343,11 +344,25 @@ function Quests({ quests }: { quests: Quest[] }) {
 	);
 }
 
-export function ReportPage({ view }: { view: ReportView }) {
+export function ReportPage({
+	view,
+	markdown,
+}: {
+	view: ReportView;
+	/** Stored Markdown copy; the copy button is hidden when empty. */
+	markdown?: string;
+}) {
 	return (
 		<main className="page-wrap pb-20 pt-8">
 			<div className="mx-auto max-w-3xl space-y-12">
-				<Hero view={view} />
+				<div>
+					{markdown ? (
+						<div className="mb-3 flex justify-end">
+							<CopyMarkdown markdown={markdown} />
+						</div>
+					) : null}
+					<Hero view={view} />
+				</div>
 				<p className="font-display text-xl leading-9 sm:text-2xl sm:leading-10">
 					{view.intro}
 				</p>

@@ -39,7 +39,12 @@ function ReportRoute() {
 	if (!isReportView(report.view)) {
 		return <LegacyReport serverCopy={serverCopy} />;
 	}
-	return <ReportPage view={report.view as ReportView} />;
+	return (
+		<ReportPage
+			view={report.view as ReportView}
+			markdown={report.markdown ?? ""}
+		/>
+	);
 }
 
 function Notice({

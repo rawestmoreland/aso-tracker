@@ -261,3 +261,47 @@ func TestCountryTableOmittedForOneCountry(t *testing.T) {
 		t.Errorf("expected empty countries array in %s", raw)
 	}
 }
+
+func TestMarkdown(t *testing.T) {
+	e, snap, c := sampleEmail(t)
+	md := e.Markdown
+	for _, want := range []string{"# The Weekly Climb", c.Headline, "## Scoreboard", "## Recommended actions",
+		"## All tracked keywords", "## Competitor scoreboard", "| streaks |", "#3", "▲ 9"} {
+		if !strings.Contains(md, want) {
+			t.Errorf("markdown missing %q", want)
+		}
+	}
+	// Every tracked keyword appears in the full table (plus the header row).
+	table := md[strings.Index(md, "## All tracked keywords"):]
+	table = table[:strings.Index(table, "\n\n_")+1]
+	if got := strings.Count(table, "\n| "); got != len(snap.Facts)+1 {
+		t.Errorf("keyword table has %d rows, want %d", got-1, len(snap.Facts))
+	}
+	if dir := os.Getenv("REPORT_PREVIEW_DIR"); dir != "" {
+		if err := os.WriteFile(dir+"/sample.md", []byte(md), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Backfill from stored view JSON: same report, minus the snapshot tables.
+	raw, err := ViewJSON(c, snap, Meta{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fromView, err := MarkdownFromView(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(fromView, c.Headline) || strings.Contains(fromView, "## All tracked keywords") {
+		t.Errorf("unexpected backfill markdown:\n%s", fromView)
+	}
+	if _, err := MarkdownFromView([]byte("null")); err == nil {
+		t.Error("null view should fail")
+	}
+}
+
+func TestMarkdownCellEscapesPipes(t *testing.T) {
+	if got := cell("a | b\nc"); got != `a \| b c` {
+		t.Errorf("cell = %q", got)
+	}
+}

@@ -73,6 +73,9 @@ func main() {
 	haveAnthropicKey := os.Getenv("ANTHROPIC_API_KEY") != "" || os.Getenv("ANTHROPIC_AUTH_TOKEN") != ""
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		if err := report.BackfillMarkdown(se.App); err != nil {
+			se.App.Logger().Warn("backfill report markdown", "error", err)
+		}
 		// serves static files from the provided public dir (if exists)
 		se.Router.GET("/{path...}", apis.Static(os.DirFS("./pb_public"), false))
 

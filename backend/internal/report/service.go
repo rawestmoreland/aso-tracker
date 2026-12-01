@@ -202,6 +202,7 @@ func (s *Service) save(rep *Report, to []mail.Address, slug string, viewJSON []b
 		"output_tokens": rep.Usage.Output, "cache_read_tokens": rep.Usage.CacheRead, "cache_write_tokens": rep.Usage.CacheWrite})
 	rec.Set("html", rep.Email.HTML)
 	rec.Set("view", types.JSONRaw(viewJSON))
+	rec.Set("markdown", rep.Email.Markdown)
 	rec.Set("recipients", strings.Join(rcpt, ", "))
 	return rec, s.App.Save(rec)
 }

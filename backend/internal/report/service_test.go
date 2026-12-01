@@ -85,3 +85,44 @@ func TestViewURLPrefersFrontend(t *testing.T) {
 		t.Errorf("backend fallback = %q", got)
 	}
 }
+
+func TestMarkdownStoredAndBackfilled(t *testing.T) {
+	app, err := tests.NewTestApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer app.Cleanup()
+
+	svc := &Service{App: app}
+	e, snap, c := sampleEmail(t)
+	viewJSON, err := ViewJSON(c, snap, Meta{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec, err := svc.save(&Report{Content: c, Snapshot: snap, Email: e}, nil, "AbCdEfGhIjKlMnOpQrStUvWx", viewJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rec.GetString("markdown"); got != e.Markdown || got == "" {
+		t.Fatalf("stored markdown mismatch (len %d)", len(got))
+	}
+
+	// The public view exposes it.
+	pub, err := app.FindFirstRecordByFilter("public_reports", "slug = 'AbCdEfGhIjKlMnOpQrStUvWx'")
+	if err != nil || pub.GetString("markdown") != e.Markdown {
+		t.Fatalf("public_reports markdown: err=%v", err)
+	}
+
+	// A report stored before Markdown existed gets one at startup.
+	rec.Set("markdown", "")
+	if err := app.Save(rec); err != nil {
+		t.Fatal(err)
+	}
+	if err := BackfillMarkdown(app); err != nil {
+		t.Fatal(err)
+	}
+	rec, _ = app.FindRecordById("reports", rec.Id)
+	if md := rec.GetString("markdown"); !strings.Contains(md, c.Headline) {
+		t.Errorf("backfill did not write markdown: %q", md)
+	}
+}
